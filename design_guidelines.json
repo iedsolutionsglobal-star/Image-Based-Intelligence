@@ -1,0 +1,114 @@
+{
+  "theme_and_archetype": {
+    "domain": "Strategic Industrial Intelligence & Government Platform",
+    "theme": "Dark",
+    "archetype": "Archetype 4 (Swiss & High-Contrast) + Elements of Archetype 5 (Jewel & Luxury)",
+    "description": "60% Government/Policy-grade professionalism + 40% futuristic industrial intelligence aesthetics. Inspired by G20 digital platforms, UAE Vision interfaces, McKinsey strategic dashboards, and Palantir-style intelligence systems."
+  },
+  "color_palette": {
+    "background_base": "#0A1128",
+    "background_surface": "#121A2F",
+    "graphite": "#1A1D24",
+    "steel_grey": "#475569",
+    "text_primary": "#F8FAFC",
+    "text_secondary": "#94A3B8",
+    "accent_cyan": "#00E5FF",
+    "accent_saffron": "#FFB800",
+    "border_subtle": "#1E293B",
+    "status_positive": "#10B981",
+    "status_warning": "#F59E0B",
+    "status_critical": "#EF4444"
+  },
+  "typography": {
+    "font_pairing": "Policy-grade Serif + Tactical Sans",
+    "heading_font": "Cormorant Garamond, serif",
+    "body_font": "IBM Plex Sans, sans-serif",
+    "mono_font": "IBM Plex Mono, monospace",
+    "scales": {
+      "h1": "text-4xl tracking-tight leading-none font-serif",
+      "h2": "text-2xl tracking-tight font-serif",
+      "h3": "text-xl font-serif",
+      "body": "text-base leading-relaxed font-sans",
+      "overline": "text-xs uppercase tracking-[0.2em] text-[#475569] font-semibold font-sans",
+      "data_label": "text-sm text-[#94A3B8] font-mono"
+    }
+  },
+  "spacing_and_layout": {
+    "container_padding": "p-4 sm:p-6",
+    "grid_gaps": "gap-4",
+    "dashboard_grid": "grid-cols-1 md:grid-cols-4",
+    "surface_strategy": "Grid Borders (Technical Look): Expose the skeleton. border-collapse layouts with border-r border-b border-[#1E293B]. No heavy card drop shadows. 1px solid borders.",
+    "border_radius": "rounded-none or rounded-sm (max 4px) for a structured, policy-grade feel."
+  },
+  "components": {
+    "kpi_tiles": "Flat background (#121A2F), 1px subtle steel border (#1E293B). Top left label in mono, large value in IBM Plex Sans text-3xl, bottom right trend in cyan (#00E5FF) or saffron (#FFB800).",
+    "lifecycle_stepper": "Horizontal or vertical nodes connected by 1px solid lines. Active node glowing cyan (ring-2 ring-[#00E5FF]/50), completed nodes solid steel (#475569), upcoming nodes hollow.",
+    "network_graph_card": "Dark navy container mapping nodes. Nodes use saffron/cyan. Lines use opacity 0.3 cyan. Implement using SVG lines connecting circular nodes.",
+    "sector_heatmap_tile": "Density mapped using opacity of electric cyan (e.g., bg-[#00E5FF]/10 to bg-[#00E5FF]/80) in a strict bento grid.",
+    "alert_pill": "Sharp edges (rounded-sm), bg-[#1A1D24], 1px left border in saffron (#FFB800) or critical red (#EF4444). text-xs font-mono.",
+    "intelligence_panel": "Right-side drawer or dominant column. Glassmorphism backdrop-blur-xl bg-[#0A1128]/80 border-l border-[#475569].",
+    "classification_chips": "Uppercase, mono, border border-[#475569] text-[#475569] bg-transparent px-2 py-1 text-xs.",
+    "world_map_widget": "Dark SVG map, #1E293B for landmass. Pulsing electric cyan dots for delegations. Saffron arcs for trade corridors."
+  },
+  "motion_and_interactions": {
+    "global": "Subtle, policy-grade. NO playful springs. Strict ease-in-out.",
+    "hover_states": "Border color shifts to cyan (#00E5FF) or saffron (#FFB800). Text brightens to pure white (#F8FAFC).",
+    "page_transitions": "Fade with 10px Y-axis shift. duration 0.3s.",
+    "data_loading": "Linear sweep or structural skeleton (no cartoonish spinners)."
+  },
+  "navigation": {
+    "type": "Bottom Tab Navigation (Mobile-first)",
+    "structure": [
+      { "id": "command", "label": "Command", "icon": "Globe" },
+      { "id": "delegations", "label": "Delegations", "icon": "Briefcase" },
+      { "id": "capability", "label": "Capability", "icon": "Cpu" },
+      { "id": "intelligence", "label": "Intelligence", "icon": "BrainCircuit" },
+      { "id": "profile", "label": "Profile", "icon": "User" }
+    ],
+    "style": "Fixed bottom. bg-[#0A1128] border-t border-[#1E293B]. Active tab gets a 2px top border in electric cyan (#00E5FF) and white text. Inactive tabs are steel grey (#475569)."
+  },
+  "screens": {
+    "Splash": "Full screen #0A1128. Central NXLP GRID logo in white. Tagline 'From Delegations to Delivery' in Cormorant Garamond italic. Subtle network background.",
+    "Login_RoleSelect": "Structured form. Left or top aligned labels. Roles presented as large, flat buttons with 1px border. Policy-grade warning/consent text at bottom.",
+    "Command_Center_Home": "World map widget taking up top 40% of screen. Overlaid with quick KPIs. Below map: Strategic alerts, activity feed, AI recommendations. Density is high.",
+    "Delegations_List": "Search/Filter bar at top. List of delegations with country flag (or code), sector, and status. F-shaped reading pattern.",
+    "Delegation_Detail": "Header with Delegation info. Main body is the MoU Lifecycle stepper. Tabs for Stakeholders, Documents, Outcomes.",
+    "Capability_Map": "Gujarat ecosystem heatmap. Sectors (Aerospace, Semiconductors, etc.) vs Districts. Toggle for Map view vs Matrix view.",
+    "DDI_Dashboard": "Delegation-to-Delivery Index. Heavy data viz. Metrics for investment realized, jobs, MSMEs.",
+    "AI_Recommendations": "Matchmaking panel. Left side: incoming capability requirement. Right side: AI matched local MSMEs/partners with match %. Powered by Claude Sonnet 4.5.",
+    "Profile": "User details, role permissions, active delegations assigned, settings."
+  },
+  "iconography": {
+    "library": "lucide-react",
+    "instructions": "Use lucide-react with strokeWidth={1.5} to keep them looking like geometric, line-based icons. Do not use emojis."
+  },
+  "media_references": {
+    "hero_backgrounds": [
+      {
+        "url": "https://images.unsplash.com/photo-1733195296321-b99d129b09cd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHwzfHxkYXJrJTIwYmx1ZSUyMHdvcmxkJTIwbWFwJTIwbmV0d29yayUyMG5vZGVzJTIwY29ubmVjdGVkfGVufDB8fHx8MTc3ODcxMDE1Nnww&ixlib=rb-4.1.0&q=85",
+        "category": "background",
+        "description": "Dark blue world map network nodes connected (Use for Command Center / Splash background with low opacity)"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1514850453958-d39cf3ebf5ec?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHwxfHxzYXRlbGxpdGUlMjB2aWV3JTIwcG9ydCUyMHNoaXB5YXJkJTIwbmlnaHR8ZW58MHx8fHwxNzc4NzEwMTU2fDA&ixlib=rb-4.1.0&q=85",
+        "category": "imagery",
+        "description": "Satellite view of port/shipyard at night (Use for Capability Map / Gujarat ecosystem visual context)"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1698322748544-a54b0736e6b5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHw0fHxzZW1pY29uZHVjdG9yJTIwd2FmZXIlMjBtYWNybyUyMGRhcmt8ZW58MHx8fHwxNzc4NzEwMTU2fDA&ixlib=rb-4.1.0&q=85",
+        "category": "imagery",
+        "description": "Semiconductor wafer dark macro (Use for Sector intelligence / AI recommendations visual flair)"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "You are building a mobile-first web app using React JS and Tailwind CSS, simulating a React Native Expo app interface.",
+    "ALL files MUST be .js or .jsx, NOT .tsx.",
+    "Ensure 'Cormorant Garamond' and 'IBM Plex Sans' are imported from Google Fonts in your main CSS file.",
+    "Implement the bottom tab navigation as fixed at the bottom of the screen to simulate native mobile UX.",
+    "The layout MUST strictly follow the color palette provided. Do not invent new colors. Use the exact hex values or their Tailwind arbitrary value equivalents (e.g., bg-[#0A1128]).",
+    "CRITICAL: Apply 'data-testid' attributes to ALL interactive and key informational elements (buttons, links, form inputs, tabs, KPI tiles) for testing purposes.",
+    "Avoid Shadcn 'Card' default drop shadows. Strip them out. Use border-[#1E293B] and flat backgrounds for the 'Grid Borders (Technical)' UI.",
+    "Map out the exact screens specified in the blueprint. Set a max-width for desktop viewing (e.g., w-full max-w-md mx-auto) so it retains its mobile dimensions."
+  ]
+}
