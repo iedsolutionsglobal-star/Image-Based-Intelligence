@@ -20,9 +20,12 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="index" />
+            <Stack.Screen name="staging" />
             <Stack.Screen name="login" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="delegation/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="admin/invites" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="admin/users" options={{ animation: 'slide_from_right' }} />
           </Stack>
         </View>
       </AuthProvider>

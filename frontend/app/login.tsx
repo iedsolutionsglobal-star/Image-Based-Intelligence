@@ -19,6 +19,7 @@ export default function Login() {
   const [password, setPassword] = useState('NxlpGrid@2047');
   const [name, setName] = useState('');
   const [organization, setOrganization] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [role, setRole] = useState('chamber_admin');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +32,11 @@ export default function Login() {
         await login(email.trim(), password);
       } else {
         if (!name.trim()) throw new Error('Name required');
-        await register({ name: name.trim(), email: email.trim(), password, role, organization });
+        if (!inviteCode.trim()) throw new Error('Invite code required');
+        await register({
+          name: name.trim(), email: email.trim(), password, role, organization,
+          invite_code: inviteCode.trim(),
+        } as any);
       }
       await refresh();
       router.replace('/(tabs)');
@@ -77,6 +82,7 @@ export default function Login() {
 
           {mode === 'signup' && (
             <>
+              <Field label="Invite Code (required)" value={inviteCode} onChangeText={setInviteCode} autoCapitalize="characters" testID="signup-invite" />
               <Field label="Full Name" value={name} onChangeText={setName} testID="signup-name" />
               <Field label="Organization" value={organization} onChangeText={setOrganization} testID="signup-org" />
               <Overline style={{ marginTop: 6, marginBottom: 8 }}>Select Role</Overline>
@@ -149,6 +155,15 @@ export default function Login() {
               <Chip label="DEMO ACCESS" tone="saffron" />
               <Text style={styles.demoText}>
                 admin@nxlpgrid.in{'\n'}NxlpGrid@2047
+              </Text>
+            </View>
+          )}
+
+          {mode === 'signup' && (
+            <View style={styles.demoBox}>
+              <Chip label="INVITE-ONLY" tone="saffron" />
+              <Text style={styles.demoText}>
+                Registration requires a valid invite code{'\n'}issued by a Chamber Administrator.
               </Text>
             </View>
           )}

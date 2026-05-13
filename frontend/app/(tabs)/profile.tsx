@@ -2,10 +2,11 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { LogOut, Shield, ChevronRight, FileText, Bell, Globe2 } from 'lucide-react-native';
+import { LogOut, Shield, ChevronRight, FileText, Bell, Globe2, KeyRound, Users } from 'lucide-react-native';
 import { theme, ROLES } from '../../src/theme';
 import { Overline, H1, Body, Chip, Panel, Divider } from '../../src/ui';
 import { useAuth } from '../../src/auth';
+import { clearStaging } from '../../src/staging';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -16,6 +17,8 @@ export default function ProfileScreen() {
   const handleSignOut = () => {
     signOut().then(() => router.replace('/login'));
   };
+
+  const isAdmin = user?.role === 'chamber_admin';
 
   return (
     <SafeAreaView style={styles.container} edges={['top']} testID="profile-screen">
@@ -65,6 +68,42 @@ export default function ProfileScreen() {
           <Row icon={<Bell size={14} color={theme.colors.steelLight} strokeWidth={1.5} />} label="STRATEGIC ALERTS & DORMANCY" />
         </Panel>
 
+        {isAdmin && (
+          <>
+            <View style={styles.adminHead}>
+              <Shield size={12} color={theme.colors.saffron} strokeWidth={1.5} />
+              <Overline style={{ color: theme.colors.saffron }}>ADMIN CONSOLE</Overline>
+            </View>
+            <Panel style={{ padding: 0, marginTop: 10, borderLeftWidth: 3, borderLeftColor: theme.colors.saffron }}>
+              <TouchableOpacity
+                testID="admin-invites-link"
+                style={styles.adminRow}
+                onPress={() => router.push('/admin/invites')}
+              >
+                <KeyRound size={14} color={theme.colors.saffron} strokeWidth={1.5} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.adminLabel}>MANAGE INVITE CODES</Text>
+                  <Text style={styles.adminSub}>Mint, view, and revoke access invites</Text>
+                </View>
+                <ChevronRight size={14} color={theme.colors.steel} strokeWidth={1.5} />
+              </TouchableOpacity>
+              <Divider />
+              <TouchableOpacity
+                testID="admin-users-link"
+                style={styles.adminRow}
+                onPress={() => router.push('/admin/users')}
+              >
+                <Users size={14} color={theme.colors.saffron} strokeWidth={1.5} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.adminLabel}>OPERATOR REGISTRY</Text>
+                  <Text style={styles.adminSub}>View and deactivate user accounts</Text>
+                </View>
+                <ChevronRight size={14} color={theme.colors.steel} strokeWidth={1.5} />
+              </TouchableOpacity>
+            </Panel>
+          </>
+        )}
+
         <TouchableOpacity testID="signout-btn" onPress={handleSignOut} style={styles.logoutBtn}>
           <LogOut size={14} color={theme.colors.critical} strokeWidth={1.5} />
           <Text style={styles.logoutText}>TERMINATE SESSION</Text>
@@ -112,6 +151,11 @@ const styles = StyleSheet.create({
 
   accessRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
   accessLabel: { flex: 1, color: theme.colors.textPrimary, fontSize: 11, letterSpacing: 1.4, fontWeight: '600' },
+
+  adminHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 28 },
+  adminRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
+  adminLabel: { color: theme.colors.textPrimary, fontSize: 12, letterSpacing: 1.4, fontWeight: '700' },
+  adminSub: { color: theme.colors.steelLight, fontSize: 10, letterSpacing: 1, marginTop: 3 },
 
   logoutBtn: {
     marginTop: 28,

@@ -2,31 +2,37 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { Globe, Briefcase, Cpu, BrainCircuit, User } from 'lucide-react-native';
 import { theme } from '../../src/theme';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StagingBanner } from '../../src/banner';
 
 export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: theme.colors.bg,
-          borderTopColor: theme.colors.border,
-          borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 84 : 64,
-          paddingTop: 8,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-        },
-        tabBarActiveTintColor: theme.colors.cyan,
-        tabBarInactiveTintColor: theme.colors.steel,
-        tabBarLabelStyle: {
-          fontSize: 9,
-          letterSpacing: 1.4,
-          fontWeight: '700',
-          marginTop: 2,
-        },
-      }}
-    >
+    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <SafeAreaView edges={['top']} style={{ backgroundColor: theme.colors.bg }}>
+        <StagingBanner />
+      </SafeAreaView>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarStyle: {
+            backgroundColor: theme.colors.bg,
+            borderTopColor: theme.colors.border,
+            borderTopWidth: 1,
+            height: Platform.OS === 'ios' ? 84 : 64,
+            paddingTop: 8,
+            paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+          },
+          tabBarActiveTintColor: theme.colors.cyan,
+          tabBarInactiveTintColor: theme.colors.steel,
+          tabBarLabelStyle: {
+            fontSize: 9,
+            letterSpacing: 1.4,
+            fontWeight: '700',
+            marginTop: 2,
+          },
+        }}
+      >
       <Tabs.Screen
         name="index"
         options={{
@@ -68,5 +74,6 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    </View>
   );
 }

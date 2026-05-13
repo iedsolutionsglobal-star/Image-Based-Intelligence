@@ -28,8 +28,11 @@ JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGO = "HS256"
 JWT_EXP_DAYS = 7
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
+STAGING_PASSCODE = os.environ.get('STAGING_PASSCODE', 'NXLP-STAGING-2047')
+INITIAL_INVITE_CODE = os.environ.get('INITIAL_INVITE_CODE', 'GRID-PARTNER-001')
+ENVIRONMENT = os.environ.get('ENVIRONMENT', 'staging')
 
-app = FastAPI(title="NXLP GRID API")
+app = FastAPI(title="NXLP GRID API", docs_url=None, redoc_url=None, openapi_url=None)
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer(auto_error=False)
 
@@ -48,6 +51,7 @@ class UserCreate(BaseModel):
                   "startup", "academia", "investor", "foreign_delegate", "strategic_partner"]
     organization: Optional[str] = None
     country: Optional[str] = "India"
+    invite_code: str
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -61,6 +65,14 @@ class UserOut(BaseModel):
     organization: Optional[str] = None
     country: Optional[str] = None
     created_at: str
+    active: bool = True
+
+class StagingVerify(BaseModel):
+    passcode: str
+
+class InviteCreate(BaseModel):
+    label: Optional[str] = ""
+    role_hint: Optional[str] = ""
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -205,20 +217,46 @@ async def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] =
         user = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
+        if user.get("active") is False:
+            raise HTTPException(status_code=403, detail="Account deactivated")
         return user
     except pyjwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
     except pyjwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
+async def require_admin(current=Depends(get_current_user)):
+    if current.get("role") != "chamber_admin":
+        raise HTTPException(status_code=403, detail="Chamber admin clearance required")
+    return current
+
+# ====================== STAGING GATE ======================
+
+@api_router.get("/staging/status")
+async def staging_status():
+    return {"environment": ENVIRONMENT, "restricted": True}
+
+@api_router.post("/staging/verify")
+async def staging_verify(payload: StagingVerify):
+    if payload.passcode != STAGING_PASSCODE:
+        raise HTTPException(status_code=403, detail="Invalid staging passcode")
+    # Return an opaque grant that the client will store; we don't verify it server-side
+    # because the real protection is at the auth layer. This gate keeps casual visitors out.
+    return {"ok": True, "grant": "staging-verified", "environment": ENVIRONMENT}
+
 # ====================== AUTH ======================
 
 @api_router.post("/auth/register", response_model=TokenResponse)
 async def register(payload: UserCreate):
+    # Validate invite code
+    invite = await db.invites.find_one({"code": payload.invite_code.strip(), "active": True, "used_by": None})
+    if not invite:
+        raise HTTPException(status_code=403, detail="Invalid or already-used invite code")
     existing = await db.users.find_one({"email": payload.email.lower()})
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
     user_id = str(uuid.uuid4())
+    now_iso = datetime.now(timezone.utc).isoformat()
     user_doc = {
         "id": user_id,
         "name": payload.name,
@@ -227,14 +265,20 @@ async def register(payload: UserCreate):
         "role": payload.role,
         "organization": payload.organization,
         "country": payload.country,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": now_iso,
+        "active": True,
+        "invite_code_used": payload.invite_code.strip(),
     }
     await db.users.insert_one(user_doc)
+    await db.invites.update_one(
+        {"code": payload.invite_code.strip()},
+        {"$set": {"used_by": user_id, "used_at": now_iso}}
+    )
     token = create_jwt(user_id, payload.role)
     user_out = UserOut(
         id=user_id, name=payload.name, email=payload.email.lower(),
         role=payload.role, organization=payload.organization,
-        country=payload.country, created_at=user_doc["created_at"]
+        country=payload.country, created_at=now_iso, active=True
     )
     return TokenResponse(access_token=token, user=user_out)
 
@@ -243,11 +287,14 @@ async def login(payload: UserLogin):
     user = await db.users.find_one({"email": payload.email.lower()})
     if not user or not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
+    if user.get("active") is False:
+        raise HTTPException(status_code=403, detail="Account deactivated")
     token = create_jwt(user["id"], user["role"])
     user_out = UserOut(
         id=user["id"], name=user["name"], email=user["email"],
         role=user["role"], organization=user.get("organization"),
-        country=user.get("country"), created_at=user["created_at"]
+        country=user.get("country"), created_at=user["created_at"],
+        active=user.get("active", True),
     )
     return TokenResponse(access_token=token, user=user_out)
 
@@ -256,8 +303,59 @@ async def me(current=Depends(get_current_user)):
     return UserOut(
         id=current["id"], name=current["name"], email=current["email"],
         role=current["role"], organization=current.get("organization"),
-        country=current.get("country"), created_at=current["created_at"]
+        country=current.get("country"), created_at=current["created_at"],
+        active=current.get("active", True),
     )
+
+# ====================== ADMIN: INVITES & USERS ======================
+
+@api_router.get("/admin/invites")
+async def list_invites(admin=Depends(require_admin)):
+    items = await db.invites.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return items
+
+@api_router.post("/admin/invites")
+async def create_invite(payload: InviteCreate, admin=Depends(require_admin)):
+    # Generate a memorable code: GRID-XXXX-XXXX
+    import secrets, string
+    alphabet = string.ascii_uppercase + string.digits
+    code = f"GRID-{''.join(secrets.choice(alphabet) for _ in range(4))}-{''.join(secrets.choice(alphabet) for _ in range(4))}"
+    doc = {
+        "code": code,
+        "label": payload.label or "",
+        "role_hint": payload.role_hint or "",
+        "active": True,
+        "used_by": None,
+        "used_at": None,
+        "created_by": admin["id"],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.invites.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+@api_router.delete("/admin/invites/{code}")
+async def revoke_invite(code: str, admin=Depends(require_admin)):
+    res = await db.invites.update_one({"code": code}, {"$set": {"active": False}})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Invite not found")
+    return {"ok": True, "code": code, "revoked": True}
+
+@api_router.get("/admin/users")
+async def list_users(admin=Depends(require_admin)):
+    items = await db.users.find({}, {"_id": 0, "password_hash": 0}).sort("created_at", -1).to_list(500)
+    return items
+
+@api_router.post("/admin/users/{user_id}/toggle-active")
+async def toggle_user(user_id: str, admin=Depends(require_admin)):
+    if user_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="Cannot deactivate yourself")
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    new_active = not user.get("active", True)
+    await db.users.update_one({"id": user_id}, {"$set": {"active": new_active}})
+    return {"ok": True, "user_id": user_id, "active": new_active}
 
 # ====================== DELEGATIONS ======================
 
@@ -726,6 +824,20 @@ async def seed_data():
             "organization": "Gujarat Chamber of Commerce",
             "country": "India",
             "created_at": now_iso,
+            "active": True,
+        })
+
+    # Initial invite code (idempotent)
+    if not await db.invites.find_one({"code": INITIAL_INVITE_CODE}):
+        await db.invites.insert_one({
+            "code": INITIAL_INVITE_CODE,
+            "label": "Initial bootstrap invite",
+            "role_hint": "",
+            "active": True,
+            "used_by": None,
+            "used_at": None,
+            "created_by": "system",
+            "created_at": now_iso,
         })
 
     return {"ok": True, "seeded": True,
@@ -738,7 +850,8 @@ async def seed_data():
 
 @api_router.get("/")
 async def root():
-    return {"platform": "NXLP GRID", "tagline": "From Delegations to Delivery", "status": "operational"}
+    return {"platform": "NXLP GRID", "tagline": "From Delegations to Delivery",
+            "status": "operational", "environment": ENVIRONMENT, "restricted": True}
 
 # ====================== APP MOUNT ======================
 
@@ -764,10 +877,23 @@ async def startup_event():
     try:
         if await db.delegations.count_documents({}) == 0:
             logger.info("Auto-seeding Gujarat ecosystem data...")
-            # Call seed via internal helper
             await seed_data()
+        # Idempotent migrations for staging mode
+        await db.users.update_many({"active": {"$exists": False}}, {"$set": {"active": True}})
+        if not await db.invites.find_one({"code": INITIAL_INVITE_CODE}):
+            await db.invites.insert_one({
+                "code": INITIAL_INVITE_CODE,
+                "label": "Initial bootstrap invite",
+                "role_hint": "",
+                "active": True,
+                "used_by": None,
+                "used_at": None,
+                "created_by": "system",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+            logger.info(f"Seeded initial invite code: {INITIAL_INVITE_CODE}")
     except Exception as e:
-        logger.error(f"Auto-seed failed: {e}")
+        logger.error(f"Startup migration failed: {e}")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

@@ -1,14 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useAuth } from '../src/auth';
+import { isStagingVerified } from '../src/staging';
 import { theme } from '../src/theme';
 import Svg, { Circle, Line } from 'react-native-svg';
 
 export default function Index() {
   const { user, loading } = useAuth();
+  const [stagingChecked, setStagingChecked] = useState(false);
+  const [stagingOk, setStagingOk] = useState(false);
 
-  if (loading) {
+  useEffect(() => {
+    isStagingVerified().then((v) => {
+      setStagingOk(v);
+      setStagingChecked(true);
+    });
+  }, []);
+
+  if (loading || !stagingChecked) {
     return (
       <View style={styles.container}>
         <Svg width={120} height={120} viewBox="0 0 120 120">
@@ -25,6 +35,7 @@ export default function Index() {
     );
   }
 
+  if (!stagingOk) return <Redirect href="/staging" />;
   if (!user) return <Redirect href="/login" />;
   return <Redirect href="/(tabs)" />;
 }

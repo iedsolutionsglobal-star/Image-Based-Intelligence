@@ -1,0 +1,64 @@
+{
+  "summary": "NXLP GRID staging-lockdown (iteration 2) full-stack test. Backend: 31/31 pytest tests pass — staging gate (status/verify happy & 403), invite-only registration (422 missing field, 403 invalid/already-used, success + invite consumption), admin invites (401 unauth, 403 non-admin, list contains GRID-PARTNER-001, mint matches GRID-XXXX-XXXX, revoke flips active=false), admin users (no password_hash, no _id, cannot toggle self -> 400, toggle others works, deactivated login -> 403), plus regression of delegations/DDI/AI recommend (Claude Sonnet 4.5). Frontend (mobile 390x844): Cleared storage redirects to /staging; wrong passcode shows 'INVALID STAGING PASSCODE'; correct 'NXLP-STAGING-2047' routes to /login; signup toggle exposes 'INVITE CODE (REQUIRED)' as the first field (data-testid signup-invite); after admin login the 'RESTRICTED • STAGING ENVIRONMENT • STRATEGIC VALIDATION' banner is fixed at the top of all tabs; Profile tab shows ADMIN CONSOLE section with MANAGE INVITE CODES / OPERATOR REGISTRY rows; /admin/invites shows GRID-PARTNER-001, mints new codes with valid pattern, COPY toggles to COPIED, REVOKE flips the chip to REVOKED; /admin/users lists 7 users without password_hash and renders the YOU label on the self row; <meta name='robots' content='noindex, nofollow, noarchive, nosnippet, noimageindex'> is present in the rendered head.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Pre-login /api/auth/me bootstrap",
+        "issue": "App still fires GET /api/auth/me at boot before any token exists, producing a 401 in the browser console (cosmetic). Same as iteration 1 — please guard the call when no token is in storage.",
+        "affected_testIDs": ["staging-passcode-input"]
+      }
+    ],
+    "design_issues": [],
+    "react_native_issues": [
+      {
+        "component": "Image (multiple)",
+        "issue": "Expo still warns 'Image: style.resizeMode is deprecated. Please use props.resizeMode' (carried over from iteration 1)."
+      },
+      {
+        "component": "View pointerEvents",
+        "issue": "Console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents' — emitted from one of the new staging/banner/admin screens. Non-blocking."
+      },
+      {
+        "component": "expo dependencies",
+        "issue": "expo doctor reports expo-secure-store@55.0.14 (expected ~15.0.8), react-native-svg@15.15.5 (expected 15.12.1), expo-clipboard@55.0.13 (expected ~8.0.8). New: expo-clipboard appears to have been added for the COPY button. Run `npx expo install --fix`."
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_staging.py",
+    "/app/backend/tests/test_nxlp_grid.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: replace `pointerEvents={...}` prop with `style={{pointerEvents:'...'}}` on the offending View (likely in the staging banner or invites screen) to silence the new deprecation warning.",
+    "Optional (still open from iter 1): guard the boot-time /api/auth/me call so unauthenticated users don't produce a 401 in the console.",
+    "Optional: `npx expo install --fix` to align expo-secure-store, react-native-svg, expo-clipboard to versions Expo SDK expects."
+  ],
+  "critical_code_review_comments": [
+    "Staging passcode and INITIAL_INVITE_CODE are sourced from env (good); STAGING_PASSCODE has a fallback default in code — fine for staging but should be required (no default) in production deployment.",
+    "/api/staging/verify response is unsigned/opaque — gate is purely client-side UX, real protection is the auth layer; documented inline. Acceptable.",
+    "Invite-code lookup uses `{code, active:true, used_by:null}` — correctly rejects revoked AND already-consumed codes with the same 403 message.",
+    "Admin endpoints all use `require_admin` dependency with explicit 'Chamber admin clearance required' message; tested at all four endpoints.",
+    "All Mongo responses correctly project out `_id` and `password_hash`.",
+    "server.py is now ~900 lines — still acceptable for MVP, but the next iteration would benefit from splitting into routers/auth.py, routers/admin.py, routers/staging.py."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_staging.py (new — 16 tests for staging/invites/admin/deactivation + regression)",
+    "/app/backend/tests/test_nxlp_grid.py (updated — test_register_and_me now mints an invite first to comply with invite-only registration)"
+  ],
+  "success_rate": {
+    "backend": "100% (31/31)",
+    "frontend": "100% (all staging-lockdown flows verified end-to-end)"
+  },
+  "seed_data_creation": "No new seed data created at the seed layer. Test run creates several TEST_ users (TEST Reg, TEST Deact, TEST NonAdmin, TEST reg+me) and ~6 TEST invite codes (one revoked, others consumed). These are harmless but visible in /admin/users and /admin/invites — drop the users/invites collections to fully reset.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend URL: https://industrial-nexus-17.preview.emergentagent.com. Staging passcode: NXLP-STAGING-2047. Admin: admin@nxlpgrid.in / NxlpGrid@2047. Initial invite GRID-PARTNER-001 may already be consumed — mint a fresh invite via POST /api/admin/invites for any new registration test. testIDs verified live: staging-passcode-input, staging-submit, staging-error, signup-invite, staging-banner, tab-profile, admin-invites-link, admin-users-link, admin-invites-screen, admin-users-screen, invite-label-input, mint-invite-btn, copy-{code}, revoke-{code}. To bypass the staging gate in Playwright, set localStorage['staging_grant']='staging-verified' before navigating to /login.",
+  "rca_of_issue": "N/A — no production bugs found in iteration 2."
+}

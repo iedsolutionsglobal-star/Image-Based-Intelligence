@@ -29,11 +29,17 @@ class TestAuth:
                             json={"email": "admin@nxlpgrid.in", "password": "wrong"})
         assert r.status_code == 401
 
-    def test_register_and_me(self, api_client):
+    def test_register_and_me(self, api_client, auth_headers):
+        # Mint invite first (staging mode requires invite_code)
+        mint = api_client.post(f"{BASE_URL}/api/admin/invites",
+                               headers=auth_headers, json={"label": "TEST reg+me"})
+        assert mint.status_code == 200
+        code = mint.json()["code"]
         email = f"TEST_{uuid.uuid4().hex[:8]}@nxlpgrid.in"
         r = api_client.post(f"{BASE_URL}/api/auth/register", json={
             "name": "TEST User", "email": email, "password": "Pass@1234",
-            "role": "industry", "organization": "TEST Org", "country": "India"
+            "role": "industry", "organization": "TEST Org", "country": "India",
+            "invite_code": code,
         })
         assert r.status_code == 200, r.text
         data = r.json()
