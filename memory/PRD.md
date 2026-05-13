@@ -3,6 +3,16 @@
 ## Vision
 **NXLP GRID** — Global Capability Chamber Operating System with the tagline **"From Delegations to Delivery"**. A strategic industrial intelligence and capability orchestration platform for Chambers of Commerce, Governments, Industrial Ecosystems, and Strategic Institutions. It transforms event-driven chambers into Global Capability Chambers by converting delegations and MoUs into measurable production, export, investment, and partnership outcomes.
 
+## Deployment Mode (Phase 1 — Strategic Validation)
+**The platform is operating in RESTRICTED / STAGING / INVITE-ONLY mode.** It is NOT publicly indexed or marketed:
+- **Pre-login Staging Gate** — a separate passcode (`NXLP-STAGING-2047`) is required before anyone reaches the login screen.
+- **Invite-only Registration** — registration requires a one-time invite code (pattern `GRID-XXXX-XXXX`) minted by a Chamber Administrator.
+- **Admin Ops Console** — Chamber Admins can mint, copy, revoke invite codes and deactivate/reactivate user accounts from inside the app (Profile → Admin Console).
+- **Visible Confidentiality** — a persistent "RESTRICTED • STAGING ENVIRONMENT • STRATEGIC VALIDATION" banner appears on every authenticated screen.
+- **Search Engine Exclusion** — web build emits `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">` plus googlebot/bingbot/referrer policies.
+- **Dedicated Staging DB** — MongoDB database `nxlp_grid` is used (separate from any future production DB).
+- **Account Deactivation** — admins can revoke access instantly; deactivated users get 403 on login.
+
 ## MVP Scope (Mobile App — Expo React Native)
 
 ### 1. Authentication & Roles
@@ -41,13 +51,16 @@
 ## Backend (FastAPI + MongoDB)
 
 ### Endpoints (all under `/api`)
-- `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
+- **Staging Gate:** `GET /staging/status`, `POST /staging/verify`
+- **Auth:** `POST /auth/register` (requires `invite_code`), `POST /auth/login`, `GET /auth/me`
+- **Admin (chamber_admin only):** `GET /admin/invites`, `POST /admin/invites`, `DELETE /admin/invites/{code}`, `GET /admin/users`, `POST /admin/users/{id}/toggle-active`
 - `GET /delegations`, `POST /delegations`, `GET /delegations/{id}` (returns nested mous + outcomes)
 - `GET /mous`, `POST /mous`, `POST /mous/{id}/advance`
 - `GET /capability/nodes`, `GET /capability/heatmap`
 - `GET /dashboard/ddi`, `GET /dashboard/alerts`, `GET /dashboard/activity`
-- `POST /ai/recommend` (Claude Sonnet 4.5)
+- `POST /ai/recommend` (Claude Sonnet 4.5 with deterministic fallback)
 - `POST /seed` (idempotent Gujarat ecosystem seed; auto-run on startup)
+- OpenAPI/Swagger docs are **disabled** (`docs_url=None`) in staging.
 
 ### Seeded Data
 - 18 Capability Nodes (Gujarat ecosystem: IIT Gandhinagar, ISRO SAC, Dholera Semiconductor Zone, Rajkot Aerospace Forging Cluster, Mundra Port, Hazira Defence Yard, GIFT City, Pipavav, Khavda Renewable Park, etc.)
